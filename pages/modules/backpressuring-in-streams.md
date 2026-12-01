@@ -101,9 +101,9 @@ const gzip = createGzip();
 const inp = createReadStream('The.Matrix.1080p.mkv');
 const out = createWriteStream('The.Matrix.1080p.mkv.gz');
 
-inp.on('data', (chunk) => gzip.write(chunk));
+inp.on('data', chunk => gzip.write(chunk));
 inp.on('end', () => gzip.end());
-gzip.on('data', (chunk) => out.write(chunk));
+gzip.on('data', chunk => out.write(chunk));
 gzip.on('end', () => out.end());
 ```
 
@@ -116,9 +116,9 @@ const gzip = createGzip();
 const inp = createReadStream('The.Matrix.1080p.mkv');
 const out = createWriteStream('The.Matrix.1080p.mkv.gz');
 
-inp.on('data', (chunk) => gzip.write(chunk));
+inp.on('data', chunk => gzip.write(chunk));
 inp.on('end', () => gzip.end());
-gzip.on('data', (chunk) => out.write(chunk));
+gzip.on('data', chunk => out.write(chunk));
 gzip.on('end', () => out.end());
 ```
 
