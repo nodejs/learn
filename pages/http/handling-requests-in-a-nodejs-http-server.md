@@ -65,8 +65,7 @@ Content-Type: application/json
 The `POST /items` handler checks the media type, then counts bytes as it reads
 the body. Counting the bytes as they arrive, instead of trusting the
 `Content-Length` header, also covers clients that send a body without one. The
-upload route reuses the same reader with a
-different limit.
+upload route reuses the same reader with a different limit.
 
 ```js
 async function readChunks(req, limit, write) {
@@ -81,8 +80,10 @@ async function readChunks(req, limit, write) {
 ```
 
 The handler parses the JSON only after the whole body has arrived within the
-8 KiB limit. Then it checks that the result contains a string `name`, and
-stores only that field, so clients cannot add other properties to the item:
+8 KiB limit. A `TextDecoder` with `fatal: true` rejects bytes that are not
+valid UTF-8, instead of silently replacing them with `\uFFFD`. Then the handler
+checks that the result contains a string `name`, and stores only that field, so
+clients cannot add other properties to the item:
 
 ```js
 async function createItem(req, res, items) {
@@ -92,7 +93,8 @@ async function createItem(req, res, items) {
 
   let item;
   try {
-    item = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const body = Buffer.concat(chunks);
+    item = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
   } catch {
     throw new HttpError(400, 'Invalid JSON');
   }
@@ -161,11 +163,13 @@ curl http://127.0.0.1:8080/download/example.txt -o downloaded.txt
 
 The `POST /uploads` route accepts one raw binary body with the media type
 `application/octet-stream`. It writes chunks to a file in a new directory,
-waiting for each write before reading the next chunk. The example limits uploads
-to 1 MiB and removes the partial file and its directory if the limit is exceeded,
-a write fails, or the client disconnects before the request finishes. All three
-cases make `readChunks()` throw, so the `finally` block runs with `complete`
-still `false`.
+waiting for each write before reading the next chunk. It uses
+`filehandle.writeFile()`, which writes the whole chunk at the current position;
+`filehandle.write()` can write only part of a chunk and report how many bytes
+it wrote. The example limits uploads to 1 MiB and removes the partial file and
+its directory if the limit is exceeded, a write fails, or the client
+disconnects before the request finishes. All three cases make `readChunks()`
+throw, so the `finally` block runs with `complete` still `false`.
 
 ```js
 const directory = await mkdtemp(join(uploadDirectory, 'upload-'));
@@ -173,7 +177,7 @@ let complete = false;
 try {
   const file = await open(join(directory, 'data'), 'wx');
   try {
-    await readChunks(req, UPLOAD_LIMIT, chunk => file.write(chunk));
+    await readChunks(req, UPLOAD_LIMIT, chunk => file.writeFile(chunk));
   } finally {
     await file.close();
   }
@@ -258,7 +262,11 @@ request listener turns the error into a response.
 try {
   // Route the request and await its handler.
 } catch (err) {
-  if (res.destroyed) return;
+  if (res.destroyed) {
+    // A stream error sets res.errored; a client disconnect doesn't.
+    if (res.errored) console.error(err);
+    return;
+  }
   if (res.headersSent) {
     console.error(err);
     res.destroy();
@@ -291,7 +299,8 @@ logs the error and destroys the response, so the client sees an interrupted
 transfer instead of a response that looks complete. A stream error inside
 `pipeline()` destroys the response by itself, and so does a client that
 disconnects. In both cases the handler returns early, because there is no one
-left to answer.
+left to answer. Only the stream error sets `res.errored`, so the handler logs
+that failure and stays quiet when a client simply leaves.
 
 ## Run the example server
 
@@ -354,7 +363,8 @@ async function createItem(req, res, items) {
 
   let item;
   try {
-    item = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const body = Buffer.concat(chunks);
+    item = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
   } catch {
     throw new HttpError(400, 'Invalid JSON');
   }
@@ -388,7 +398,7 @@ async function receiveFile(req, res, uploadDirectory) {
   try {
     const file = await open(join(directory, 'data'), 'wx');
     try {
-      await readChunks(req, UPLOAD_LIMIT, chunk => file.write(chunk));
+      await readChunks(req, UPLOAD_LIMIT, chunk => file.writeFile(chunk));
     } finally {
       await file.close();
     }
@@ -457,7 +467,11 @@ function createApp({ uploadDirectory = 'uploads' } = {}) {
 
       await methods[req.method](req, res, url);
     } catch (err) {
-      if (res.destroyed) return;
+      if (res.destroyed) {
+        // A stream error sets res.errored; a client disconnect doesn't.
+        if (res.errored) console.error(err);
+        return;
+      }
       if (res.headersSent) {
         console.error(err);
         res.destroy();
@@ -535,7 +549,8 @@ async function createItem(req, res, items) {
 
   let item;
   try {
-    item = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const body = Buffer.concat(chunks);
+    item = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
   } catch {
     throw new HttpError(400, 'Invalid JSON');
   }
@@ -569,7 +584,7 @@ async function receiveFile(req, res, uploadDirectory) {
   try {
     const file = await open(join(directory, 'data'), 'wx');
     try {
-      await readChunks(req, UPLOAD_LIMIT, chunk => file.write(chunk));
+      await readChunks(req, UPLOAD_LIMIT, chunk => file.writeFile(chunk));
     } finally {
       await file.close();
     }
@@ -638,7 +653,11 @@ export function createApp({ uploadDirectory = 'uploads' } = {}) {
 
       await methods[req.method](req, res, url);
     } catch (err) {
-      if (res.destroyed) return;
+      if (res.destroyed) {
+        // A stream error sets res.errored; a client disconnect doesn't.
+        if (res.errored) console.error(err);
+        return;
+      }
       if (res.headersSent) {
         console.error(err);
         res.destroy();

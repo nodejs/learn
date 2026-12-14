@@ -52,8 +52,9 @@ JSON body. Then send valid JSON that exceeds the route's 8 KiB limit. Using vali
 JSON makes the size the reason for rejection. Check for `413` and use
 `GET /items` to confirm that the rejected request did not add an item.
 
-`fetch()` rejects only for network errors. For an HTTP error status such as
-`413`, it returns a response, so assert `response.status` directly.
+`fetch()` doesn't reject for an HTTP error status. A `413` arrives as a normal
+response, so assert `response.status` directly. It rejects only when no response
+arrives, for example after a network failure or an abort.
 
 ## Check cleanup after a client disconnects
 

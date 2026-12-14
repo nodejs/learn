@@ -130,11 +130,12 @@ on Node.js 22, 24, and 26. For HTTP/2 options, see the
 | `keepAliveTimeout` | `5000`           | How long an idle socket can wait for another request after a response. |
 
 Keep `headersTimeout` at or below `requestTimeout`, because the request timeout
-already includes the headers. `createServer()` throws `ERR_OUT_OF_RANGE` if it
-is larger. Node.js checks for expired
-receive timeouts periodically, every `connectionsCheckingInterval` milliseconds
-(default `30000`), so the [shutdown example](#try-graceful-and-forced-shutdown)
-lowers it to check every second. These timeouts apply to the connection, not to
+already includes the headers. When both are enabled, `createServer()` throws
+`ERR_OUT_OF_RANGE` if `headersTimeout` is larger. Setting `requestTimeout` to
+`0` disables it and lifts that limit. Node.js checks for expired receive
+timeouts periodically, every `connectionsCheckingInterval` milliseconds (default
+`30000`), so the [shutdown example](#try-graceful-and-forced-shutdown) lowers it
+to check every second. These timeouts apply to the connection, not to
 your handler: they don't stop a slow database call. Set separate deadlines for
 application work.
 
@@ -173,8 +174,8 @@ socket through the [`'clientError'` event](https://nodejs.org/api/http.html#even
 
 During a deployment, arrange for the load balancer to stop routing new traffic
 to the instance. When the process receives `SIGTERM`, or `SIGINT` from Ctrl+C
-in a terminal, close the listener with `server.close()`. Since Node.js 19, this also closes idle HTTP/1.1
-connections. Let ordinary responses finish, and explicitly end long-lived
+in a terminal, close the listener with `server.close()`. Since Node.js 19, this
+also closes idle HTTP/1.1 connections. Let ordinary responses finish, and explicitly end long-lived
 responses such as Server-Sent Events so clients can reconnect.
 
 A connection can become idle after `server.close()` starts. The example checks
