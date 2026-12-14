@@ -173,10 +173,11 @@ socket through the [`'clientError'` event](https://nodejs.org/api/http.html#even
 ## Drain active requests during shutdown
 
 During a deployment, arrange for the load balancer to stop routing new traffic
-to the instance. When the process receives `SIGTERM`, or `SIGINT` from Ctrl+C
-in a terminal, close the listener with `server.close()`. Since Node.js 19, this
-also closes idle HTTP/1.1 connections. Let ordinary responses finish, and explicitly end long-lived
-responses such as Server-Sent Events so clients can reconnect.
+to the instance. When the process receives `SIGTERM`, or `SIGINT` from
+<kbd>Ctrl</kbd>+<kbd>C</kbd> in a terminal, close the listener with
+`server.close()`. Since Node.js 19, this also closes idle HTTP/1.1 connections.
+Let ordinary responses finish, and explicitly end long-lived responses such as
+Server-Sent Events so clients can reconnect.
 
 A connection can become idle after `server.close()` starts. The example checks
 for these connections after responses finish so they can close promptly. A
@@ -195,11 +196,12 @@ and upgraded connections such as WebSockets need their own cleanup.
 ## Try graceful and forced shutdown
 
 Save the example as `server.cjs` or `server.mjs` and run it with Node.js. It
-binds to loopback by default and logs its process ID. The timeout values are
-for a service with small requests. `keepAliveTimeout` is raised to 10 seconds,
-above the idle timeout you would give a proxy's upstream connections. The
-example includes a response that stays open until the drain deadline. The first
-Ctrl+C starts a graceful shutdown; a second Ctrl+C exits immediately.
+binds to loopback by default and logs its process ID. The timeout values are for
+a service with small requests. `keepAliveTimeout` is raised to 10 seconds, above
+the idle timeout you would give a proxy's upstream connections. The example
+includes a response that stays open until the drain deadline. The first
+<kbd>Ctrl</kbd>+<kbd>C</kbd> starts a graceful shutdown; a second
+<kbd>Ctrl</kbd>+<kbd>C</kbd> exits immediately.
 
 ```cjs displayName="server.cjs"
 const { createServer } = require('node:http');
@@ -395,14 +397,15 @@ server.listen(port, host, () => {
 });
 ```
 
-1. In a second terminal, run `curl -N http://127.0.0.1:8080/slow`. As soon as it
-   prints `Started`, press Ctrl+C once in the server terminal. About five
-   seconds later, the client receives `Finished` and the server exits.
+1. In a second terminal, run `curl -N http://127.0.0.1:8080/slow`. As soon as
+   it prints `Started`, press <kbd>Ctrl</kbd>+<kbd>C</kbd> once in the server
+   terminal. About five seconds later, the client receives `Finished` and the
+   server exits.
 2. Restart the server and run `curl -N http://127.0.0.1:8080/stuck`. After it
-   prints its first line, press Ctrl+C once in the server terminal. After eight
-   seconds, the server logs that the drain deadline was reached and exits with
-   status 1, and curl reports an interrupted response.
+   prints its first line, press <kbd>Ctrl</kbd>+<kbd>C</kbd> once in the server
+   terminal. After eight seconds, the server logs that the drain deadline was
+   reached and exits with status 1, and curl reports an interrupted response.
 3. Restart the server and run `curl -N http://127.0.0.1:8080/events`. After it
-   prints `data: connected`, press Ctrl+C once in the server terminal. The
-   server ends the stream, so curl exits normally, and the server exits without
-   waiting for the deadline.
+   prints `data: connected`, press <kbd>Ctrl</kbd>+<kbd>C</kbd> once in the
+   server terminal. The server ends the stream, so curl exits normally, and the
+   server exits without waiting for the deadline.

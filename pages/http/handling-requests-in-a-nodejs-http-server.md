@@ -304,11 +304,12 @@ that failure and stays quiet when a client simply leaves.
 
 ## Run the example server
 
-Create a working directory and run `echo 'Hello from Node.js' > example.txt`
-in it. Save the example as `server.cjs` for CommonJS or `server.mjs` for ES
+Create a working directory and run `echo 'Hello from Node.js' > example.txt` in
+it. Save the example as `server.cjs` for CommonJS or `server.mjs` for ES
 modules, then run `node server.cjs` or `node server.mjs` from that directory.
 The server listens on `127.0.0.1:8080`. Run the curl commands in another
-terminal from the same directory, and press Ctrl+C to stop the server.
+terminal from the same directory, and press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop
+the server.
 
 The ES module version uses [`import.meta.main`](https://nodejs.org/api/esm.html#importmetamain),
 available starting in Node.js v22.18.0 and v24.2.0 on their respective release
