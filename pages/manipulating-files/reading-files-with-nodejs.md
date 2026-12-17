@@ -1,135 +1,201 @@
 ---
-authors: flaviocopes, MylesBorins, fhemberger, LaRuaNa, ahmadawais, clean99, benhalverson
+authors: flaviocopes, MylesBorins, fhemberger, LaRuaNa, ahmadawais, clean99, benhalverson, dcavalcante
 ---
 
 # Reading files with Node.js
 
-The simplest way to read a file in Node.js is to use the `fs.readFile()` method, passing it the file path, encoding and a callback function that will be called with the file data (and the error):
+Choose a file-reading API based on whether you need all the contents at once
+and whether your program needs to keep doing other work while the file is read.
+
+| If you need to…                                                       | Use                                |
+| --------------------------------------------------------------------- | ---------------------------------- |
+| Read a whole file in new code                                         | `readFile` from `node:fs/promises` |
+| Read a whole file in code that already uses callbacks                 | `readFile` from `node:fs`          |
+| Read a whole file when blocking the program is acceptable             | `readFileSync` from `node:fs`      |
+| Read a file too large to load into memory or process it as it is read | `createReadStream` from `node:fs`  |
+
+If you're unsure which API to use and the file fits comfortably in memory,
+start with `readFile` from `node:fs/promises`.
+
+For the whole-file examples, create a plain text file named `example.txt`
+with the following contents.
+
+```text
+Hello from Node.js
+```
+
+Save each example as `read-file.mjs` for ES modules or `read-file.cjs` for
+CommonJS. Run `node read-file.mjs` or `node read-file.cjs` from the directory
+where you created the sample files. Node.js resolves the relative file path
+from the current working directory.
+
+## Read a whole file with promises
+
+Use [`readFile` from `node:fs/promises`](https://nodejs.org/api/fs.html#fspromisesreadfilepath-options)
+when you want the entire file and use `async`/`await`. While your code awaits
+the read, Node.js can continue handling other work. Pass `'utf8'` to get a
+string. Omit the encoding to get a `Buffer` with the file's bytes.
+
+```mjs
+import { readFile } from 'node:fs/promises';
+
+try {
+  const text = await readFile('example.txt', 'utf8');
+  process.stdout.write(text);
+} catch (err) {
+  console.error(err.message);
+  process.exitCode = 1;
+}
+```
 
 ```cjs
-const fs = require('node:fs');
+const { readFile } = require('node:fs/promises');
 
-fs.readFile('/Users/joe/test.txt', 'utf8', (err, data) => {
-  if (err) {
-    console.error(err);
-    return;
-  }
-  console.log(data);
+async function main() {
+  const text = await readFile('example.txt', 'utf8');
+  process.stdout.write(text);
+}
+
+main().catch(err => {
+  console.error(err.message);
+  process.exitCode = 1;
 });
 ```
 
-```mjs
-import fs from 'node:fs';
+## Read a whole file with a callback
 
-fs.readFile('/Users/joe/test.txt', 'utf8', (err, data) => {
+Use [`readFile` from `node:fs`](https://nodejs.org/api/fs.html#fsreadfilepath-options-callback)
+if the surrounding code uses callbacks. The read is asynchronous. When it
+finishes, Node.js calls your callback with the error as its first argument and
+the file contents as its second argument. Check the error before using the
+contents.
+
+```mjs
+import { readFile } from 'node:fs';
+
+readFile('example.txt', 'utf8', (err, text) => {
   if (err) {
-    console.error(err);
+    console.error(err.message);
+    process.exitCode = 1;
     return;
   }
-  console.log(data);
+  process.stdout.write(text);
 });
 ```
 
-Alternatively, you can use the synchronous version `fs.readFileSync()`:
+```cjs
+const { readFile } = require('node:fs');
+
+readFile('example.txt', 'utf8', (err, text) => {
+  if (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+    return;
+  }
+  process.stdout.write(text);
+});
+```
+
+## Read a file synchronously
+
+[`readFileSync`](https://nodejs.org/api/fs.html#fsreadfilesyncpath-options)
+blocks the event loop until the read completes. It can be useful in a short
+command-line script or when loading a small configuration file before a
+server starts accepting requests. Use an asynchronous API inside a request
+handler so other requests can keep moving while the file is read.
+
+```mjs
+import { readFileSync } from 'node:fs';
+
+try {
+  const text = readFileSync('example.txt', 'utf8');
+  process.stdout.write(text);
+} catch (err) {
+  console.error(err.message);
+  process.exitCode = 1;
+}
+```
 
 ```cjs
-const fs = require('node:fs');
+const { readFileSync } = require('node:fs');
 
 try {
-  const data = fs.readFileSync('/Users/joe/test.txt', 'utf8');
-  console.log(data);
+  const text = readFileSync('example.txt', 'utf8');
+  process.stdout.write(text);
 } catch (err) {
-  console.error(err);
+  console.error(err.message);
+  process.exitCode = 1;
 }
 ```
 
+## Process a file in chunks
+
+All three whole-file APIs load the entire file into memory.
+[`createReadStream`](https://nodejs.org/api/fs.html#fscreatereadstreampath-options)
+lets you process each chunk as it is read. Use a stream when the file might
+be too large to hold in memory or when you can start processing it before
+the whole file has been read.
+
+Save this script as `create-example-log.mjs` in the same working directory.
+
 ```mjs
-import fs from 'node:fs';
+import { writeFileSync } from 'node:fs';
+
+writeFileSync('example.log', 'INFO example\n'.repeat(10000));
+```
+
+Run the script to create `example.log` with 10,000 entries.
+
+```bash
+node create-example-log.mjs
+```
+
+The log is large enough for `createReadStream()` to read it in multiple
+chunks. The example counts newline characters as each chunk is read and keeps
+only the running total. Each entry in the sample ends with a newline, so the
+program prints `Log entries: 10000`.
+
+```mjs
+import { createReadStream } from 'node:fs';
 
 try {
-  const data = fs.readFileSync('/Users/joe/test.txt', 'utf8');
-  console.log(data);
-} catch (err) {
-  console.error(err);
-}
-```
+  let entries = 0;
+  const log = createReadStream('example.log', { encoding: 'utf8' });
 
-You can also use the promise-based `fsPromises.readFile()` method offered by the `fs/promises` module:
-
-```cjs
-const fs = require('node:fs/promises');
-
-async function example() {
-  try {
-    const data = await fs.readFile('/Users/joe/test.txt', { encoding: 'utf8' });
-    console.log(data);
-  } catch (err) {
-    console.error(err);
-  }
-}
-example();
-```
-
-```mjs
-import fs from 'node:fs/promises';
-
-try {
-  const data = await fs.readFile('/Users/joe/test.txt', { encoding: 'utf8' });
-  console.log(data);
-} catch (err) {
-  console.error(err);
-}
-```
-
-All three of `fs.readFile()`, `fs.readFileSync()` and `fsPromises.readFile()` read the full content of the file in memory before returning the data.
-
-This means that big files are going to have a major impact on your memory consumption and speed of execution of the program.
-
-In this case, a better option is to read the file content using streams as it is more memory efficient.
-
-```mjs
-import fs from 'fs';
-import { pipeline } from 'node:stream/promises';
-import path from 'path';
-
-const fileUrl = 'https://www.gutenberg.org/files/2701/2701-0.txt';
-const outputFilePath = path.join(process.cwd(), 'moby.md');
-
-async function downloadFile(url, outputPath) {
-  const response = await fetch(url);
-
-  if (!response.ok || !response.body) {
-    // consuming the response body is mandatory: https://undici.nodejs.org/#/?id=garbage-collection
-    await response.body?.cancel();
-    throw new Error(`Failed to fetch ${url}. Status: ${response.status}`);
-  }
-
-  const fileStream = fs.createWriteStream(outputPath);
-  console.log(`Downloading file from ${url} to ${outputPath}`);
-
-  await pipeline(response.body, fileStream);
-  console.log('File downloaded successfully');
-}
-
-async function readFile(filePath) {
-  const readStream = fs.createReadStream(filePath, { encoding: 'utf8' });
-
-  try {
-    for await (const chunk of readStream) {
-      console.log('--- File chunk start ---');
-      console.log(chunk);
-      console.log('--- File chunk end ---');
+  for await (const chunk of log) {
+    for (const character of chunk) {
+      if (character === '\n') entries += 1;
     }
-    console.log('Finished reading the file.');
-  } catch (error) {
-    console.error(`Error reading file: ${error.message}`);
   }
-}
 
-try {
-  await downloadFile(fileUrl, outputFilePath);
-  await readFile(outputFilePath);
-} catch (error) {
-  console.error(`Error: ${error.message}`);
+  console.log(`Log entries: ${entries}`);
+} catch (err) {
+  console.error(err.message);
+  process.exitCode = 1;
 }
 ```
+
+```cjs
+const { createReadStream } = require('node:fs');
+
+async function main() {
+  let entries = 0;
+  const log = createReadStream('example.log', { encoding: 'utf8' });
+
+  for await (const chunk of log) {
+    for (const character of chunk) {
+      if (character === '\n') entries += 1;
+    }
+  }
+
+  console.log(`Log entries: ${entries}`);
+}
+
+main().catch(err => {
+  console.error(err.message);
+  process.exitCode = 1;
+});
+```
+
+For more ways to process chunks or pass them to another stream, see
+[How to use streams](/learn/modules/how-to-use-streams).
