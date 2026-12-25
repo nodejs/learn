@@ -238,7 +238,7 @@ describe('ServiceWorker::onActivate()', () => {
 
 These were popularised by Jest; now, many libraries implement such functionality, including Node.js as of v22.3.0. There are several use-cases such as verifying component rendering output and [Infrastructure as Code](https://en.wikipedia.org/wiki/Infrastructure_as_code) config. The concept is the same regardless of use-case.
 
-There is no specific configuration _required_ except enabling the feature via [`--experimental-test-snapshots`](https://nodejs.org/docs/latest/api/cli.html#--experimental-test-snapshots). But to demonstrate the optional configuration, you would probably add something like the following to one of your existing test config files.
+There is no specific configuration _required_; snapshot files are created and updated by running the tests with [`--test-update-snapshots`](https://nodejs.org/docs/latest/api/cli.html#--test-update-snapshots). But to demonstrate the optional configuration, you would probably add something like the following to one of your existing test config files.
 
 <details>
 <summary><code>test/setup.ui.mjs</code></summary>
