@@ -207,6 +207,18 @@
           "label": "Anatomy of an HTTP Transaction"
         },
         {
+          "link": "/learn/http/handling-requests-in-a-nodejs-http-server",
+          "label": "Handling requests in a Node.js HTTP server"
+        },
+        {
+          "link": "/learn/http/running-a-nodejs-http-server-in-production",
+          "label": "Running a Node.js HTTP server in production"
+        },
+        {
+          "link": "/learn/http/testing-an-http-server-with-nodejs",
+          "label": "Testing an HTTP server with Node.js"
+        },
+        {
           "link": "/learn/http/enterprise-network-configuration",
           "label": "Enterprise Network Configuration"
         }
