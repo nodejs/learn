@@ -167,18 +167,13 @@ test.describe('Small screens', () => {
   test('the navigation dropdown leads to other articles', async ({ page }) => {
     await page.goto('/learn/getting-started/fetch');
 
-    // The sidebar collapses into a dropdown that only works once hydrated.
-    await waitForIsland(page, 'Sidebar');
-    await page.getByRole('combobox', { name: 'Navigation' }).click();
+    // The sidebar collapses into a `<details>` labelled with the current page.
+    const sidebar = page.getByRole('complementary');
+    const link = sidebar.getByRole('link', { name: 'Introduction to Node.js' });
+    await expect(link).toBeHidden();
 
-    // Radix ignores a selection made in the first moments after the list
-    // opens, so wait for it to settle and choose with the keyboard.
-    const option = page.getByRole('option', {
-      name: 'Introduction to Node.js',
-    });
-    await expect(option).toBeVisible();
-    await option.focus();
-    await page.keyboard.press('Enter');
+    await sidebar.locator('summary').first().click();
+    await link.click();
 
     await expect(page).toHaveURL(new RegExp(`${ARTICLE}$`));
   });

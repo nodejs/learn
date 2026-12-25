@@ -1,0 +1,21 @@
+name: Suggest new content or an improvement
+description: Propose an article, a section, or a change to the Learn section
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the existing issues before opening a new one.
+        New sections need to be discussed in an issue before a pull request is opened, see
+        [CONTRIBUTING.md](https://github.com/nodejs/learn/blob/main/CONTRIBUTING.md).
+  - type: textarea
+    attributes:
+      label: What would you like to see?
+      description: Describe the topic or change, who it helps, and where it would fit.
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to open a pull request for this
