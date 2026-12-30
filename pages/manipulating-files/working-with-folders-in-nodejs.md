@@ -76,6 +76,9 @@ You can also filter the results to only return the files, and exclude the folder
 
 ```cjs
 const fs = require('node:fs');
+const path = require('node:path');
+
+const folderPath = '/Users/joe';
 
 const isFile = fileName => {
   return fs.lstatSync(fileName).isFile();
@@ -90,6 +93,9 @@ fs.readdirSync(folderPath)
 
 ```mjs
 import fs from 'node:fs';
+import path from 'node:path';
+
+const folderPath = '/Users/joe';
 
 const isFile = fileName => {
   return fs.lstatSync(fileName).isFile();
