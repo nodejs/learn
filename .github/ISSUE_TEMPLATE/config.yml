@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a problem with the API documentation
+    url: https://github.com/nodejs/node/issues/new/choose
+    about: The API reference (nodejs.org/api) lives in nodejs/node.
+  - name: Report a problem with the rest of nodejs.org
+    url: https://github.com/nodejs/nodejs.org/issues/new/choose
+    about: Downloads, the blog, and other pages outside of nodejs.org/learn.
+  - name: Get help with Node.js
+    url: https://github.com/nodejs/help/issues
+    about: Questions about using Node.js.

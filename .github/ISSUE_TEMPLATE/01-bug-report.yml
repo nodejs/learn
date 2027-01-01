@@ -1,0 +1,34 @@
+name: Report a problem with an article or the site
+description: Something in the Learn section is incorrect, outdated, or broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the Node.js Learn section!
+        Please search the existing issues before opening a new one.
+  - type: input
+    attributes:
+      label: URL
+      description: The page the problem is on.
+      placeholder: https://nodejs.org/learn/getting-started/introduction-to-nodejs
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is the problem?
+      description: |
+        For incorrect or outdated content, quote the text and say what it should be.
+        For site problems, list the steps to reproduce, and add a screenshot if you can.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Browser and operating system
+      description: Only needed for visual or functional problems.
+      placeholder: Chrome 143, macOS 15
+  - type: input
+    attributes:
+      label: Node.js version
+      description: Only needed when an example doesn't work as described.
+      placeholder: v24.12.0
